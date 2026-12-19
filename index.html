@@ -548,6 +548,7 @@ function snapshotDoc() {
 }
 function pushHistory() {
   UNDO.push(snapshotDoc());
+  DOC.layers.forEach(L => { L._shared = true; });
   if (UNDO.length > 14) UNDO.shift();
   REDO.length = 0;
   updateHistBtns();
@@ -1193,11 +1194,19 @@ function paintSegment(L, a, b, erase) {
   c.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
   const size = UI.brush;
   c.lineCap = 'round'; c.lineJoin = 'round';
-  if (UI.soft > 0 && !erase) {
-    const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, size / 2);
-    g.addColorStop(0, UI.color); g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g;
-    c.beginPath(); c.arc(b.x, b.y, size / 2, 0, 7); c.fill();
+  if (UI.soft > 0) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / Math.max(1, size * 0.25)));
+    for (let i = 0; i <= steps; i++) {
+      const t = steps ? i / steps : 1;
+      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      const g = c.createRadialGradient(x, y, size * 0.15, x, y, size / 2);
+      const col = hex2rgb(erase ? '#000000' : UI.color);
+      const a1 = UI.soft / 100;
+      g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${erase ? 1 : a1})`);
+      g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+      c.fillStyle = g;
+      c.beginPath(); c.arc(x, y, size / 2, 0, 7); c.fill();
+    }
   } else {
     c.strokeStyle = erase ? 'rgba(0,0,0,1)' : UI.color;
     c.lineWidth = size;
