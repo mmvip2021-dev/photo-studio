@@ -216,6 +216,25 @@ input[type=color]{padding:3px;height:34px;cursor:pointer}
   .panes{padding:10px}
 }
 
+/* modal */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(6,9,13,.72);backdrop-filter:blur(3px);display:grid;place-items:center;padding:14px}
+.modal-card{width:min(480px,96vw);max-height:92dvh;overflow-y:auto;background:linear-gradient(180deg,#141d28,#0f151d);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.modal-head h2{margin:0;font-size:16px}
+.seg{display:flex;gap:4px;background:#0d131b;border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{flex:1;padding:8px 6px;border-radius:8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:#1d2c44;color:#cfe0ff;box-shadow:inset 0 0 0 1px #2e4a78}
+.seg.sm{margin-top:8px}
+.seg.sm button{padding:6px;font-size:11.5px}
+.tplgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.tplcard{border:1px solid var(--line);border-radius:10px;background:#0f151d;padding:0;overflow:hidden}
+.tplcard canvas{display:block;width:100%;height:auto;background:#fff}
+.tplcard b{display:block;font-size:10px;padding:5px 3px;text-align:center;color:#b7c6d8;font-weight:600}
+.tplcard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.modal-foot .btn{min-width:110px}
+@media(max-width:860px){.tplgrid{grid-template-columns:repeat(3,1fr)}}
+
 </style>
 </head>
 <body>
@@ -300,7 +319,7 @@ input[type=color]{padding:3px;height:34px;cursor:pointer}
           <h2>ابدأ بصورة</h2>
           <p>افتح صورة أو أكثر من جهازك، أو اسحبها هنا. كل حاجة بتشتغل على جهازك وتتحفظ محليًا من غير حساب.</p>
           <button class="btn primary wide" id="btnOpen2">فتح صور</button>
-          <button class="btn ghost wide" id="btnBlank">صفحة بيضاء (A4)</button>
+          <button class="btn ghost wide" id="btnBlank">صفحة بيضاء — A4 / A5 / مقاس مخصص</button>
           <span class="tiny">JPG · PNG · WEBP · HEIC حسب المتصفح</span>
         </div>
       </div>
@@ -421,9 +440,12 @@ input[type=color]{padding:3px;height:34px;cursor:pointer}
           </label>
         </div>
         <div class="row2" id="customSizeRow" hidden>
-          <label class="field"><span>العرض (مم)</span><input id="paperW" type="number" min="10" max="2000" value="210"></label>
-          <label class="field"><span>الطول (مم)</span><input id="paperH" type="number" min="10" max="2000" value="297"></label>
+          <label class="field"><span>العرض (<b id="unitW">مم</b>)</span><input id="paperW" type="number" min="1" max="200" step="0.1" value="210"></label>
+          <label class="field"><span>الطول (<b id="unitH">مم</b>)</span><input id="paperH" type="number" min="1" max="200" step="0.1" value="297"></label>
         </div>
+        <label class="field" id="unitRow" hidden><span>وحدة المقاس المخصص</span>
+          <select id="paperUnit"><option value="cm">سنتيمتر (سم)</option><option value="mm">مليمتر (مم)</option></select>
+        </label>
         <div class="row2">
           <label class="field"><span>الهامش (مم)</span><input id="paperMargin" type="number" min="0" max="60" value="0"></label>
           <label class="field"><span>عدد النسخ</span><input id="paperCopies" type="number" min="1" max="24" value="1"></label>
@@ -461,6 +483,51 @@ input[type=color]{padding:3px;height:34px;cursor:pointer}
     </div>
   </aside>
 </main>
+
+
+<div class="modal" id="newDocModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>صفحة جديدة</h2>
+      <button class="iconbtn" id="ndClose" title="إغلاق"><svg><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="seg" id="ndPreset">
+      <button data-p="A4" class="on">A4</button>
+      <button data-p="A5">A5</button>
+      <button data-p="custom">مقاس مخصص</button>
+    </div>
+
+    <div id="ndCustom" hidden>
+      <div class="row2">
+        <label class="field"><span>العرض</span><input id="ndW" type="number" min="1" step="0.1" value="21"></label>
+        <label class="field"><span>الطول</span><input id="ndH" type="number" min="1" step="0.1" value="29.7"></label>
+      </div>
+      <div class="seg sm" id="ndUnit">
+        <button data-u="cm" class="on">سم</button>
+        <button data-u="mm">مم</button>
+      </div>
+    </div>
+
+    <div class="row2">
+      <label class="field"><span>الاتجاه</span>
+        <select id="ndOrient"><option value="portrait">طولي</option><option value="landscape">عرضي</option></select>
+      </label>
+      <label class="field"><span>الدقة</span>
+        <select id="ndDpi"><option value="300">300 dpi (طباعة)</option><option value="200">200 dpi</option><option value="150">150 dpi</option></select>
+      </label>
+    </div>
+
+    <h3>ابدأ بـ</h3>
+    <div class="tplgrid" id="ndTpl"></div>
+
+    <div class="meta" id="ndMeta">—</div>
+    <div class="modal-foot">
+      <button class="btn ghost" id="ndCancel">إلغاء</button>
+      <button class="btn primary" id="ndCreate">إنشاء الصفحة</button>
+    </div>
+  </div>
+</div>
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
 <input type="file" id="projInput" accept=".json,application/json" hidden>
@@ -1682,7 +1749,11 @@ const PAPERS = {
 function readPaper() {
   const preset = $('#paperPreset').value;
   let wmm, hmm;
-  if (preset === 'custom') { wmm = +$('#paperW').value || 210; hmm = +$('#paperH').value || 297; }
+  if (preset === 'custom') {
+    const mul = ($('#paperUnit') && $('#paperUnit').value === 'cm') ? 10 : 1;
+    wmm = Math.max(5, (+$('#paperW').value || 21) * mul);
+    hmm = Math.max(5, (+$('#paperH').value || 29.7) * mul);
+  }
   else { const p = PAPERS[preset]; wmm = p.w; hmm = p.h; }
   const orient = $('#paperOrient').value;
   const wantLandscape = orient === 'landscape';
@@ -2012,6 +2083,199 @@ async function openProjectFile(file) {
   } catch (e) { toast('فشل فتح المشروع', 'err'); }
 }
 
+/* ==== newdoc.js ==== */
+'use strict';
+/* ============ new page dialog + templates ============ */
+const TEMPLATES = [
+  { id: 'blank', name: 'فاضي' },
+  { id: 'frame', name: 'إطار' },
+  { id: 'gradient', name: 'تدرج' },
+  { id: 'bands', name: 'شرائط' },
+  { id: 'grid', name: 'شبكة' },
+  { id: 'dots', name: 'نقاط' },
+  { id: 'card', name: 'بطاقة' },
+  { id: 'photo', name: 'فوتو' }
+];
+
+function drawTemplate(g, W, H, id) {
+  g.save();
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+  if (id === 'frame') {
+    const m = Math.min(W, H) * 0.055;
+    g.strokeStyle = '#c9a227'; g.lineWidth = Math.max(2, Math.min(W, H) * 0.006);
+    g.strokeRect(m, m, W - m * 2, H - m * 2);
+    g.lineWidth = Math.max(1, Math.min(W, H) * 0.0018);
+    g.strokeRect(m * 1.6, m * 1.6, W - m * 3.2, H - m * 3.2);
+  } else if (id === 'gradient') {
+    const gr = g.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, '#eef4ff'); gr.addColorStop(0.55, '#dfe9fb'); gr.addColorStop(1, '#fbf1da');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.35; g.fillStyle = '#ffffff';
+    for (let i = 0; i < 26; i++) {
+      g.beginPath(); g.arc(Math.random() * W, Math.random() * H, Math.min(W, H) * (0.01 + Math.random() * 0.06), 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+  } else if (id === 'bands') {
+    g.fillStyle = '#0f2f6b'; g.fillRect(0, H * 0.82, W, H * 0.18);
+    g.fillStyle = '#f2c14e'; g.fillRect(0, H * 0.78, W, H * 0.018);
+    g.fillStyle = '#0f2f6b'; g.fillRect(0, 0, W, H * 0.012);
+  } else if (id === 'grid') {
+    g.strokeStyle = 'rgba(30,60,110,.12)'; g.lineWidth = Math.max(1, W * 0.0012);
+    const step = W / 10;
+    for (let x = step; x < W; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = step; y < H; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  } else if (id === 'dots') {
+    g.fillStyle = 'rgba(30,60,110,.14)';
+    const step = W / 14, r = Math.max(1, W * 0.0035);
+    for (let x = step; x < W; x += step) for (let y = step; y < H; y += step) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  } else if (id === 'card') {
+    g.fillStyle = '#101826'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H * 0.62); g.lineTo(0, H * 0.42); g.closePath(); g.fill();
+    g.fillStyle = '#f2c14e'; g.fillRect(0, H * 0.42, W, H * 0.008);
+  } else if (id === 'photo') {
+    g.fillStyle = '#111417'; g.fillRect(0, 0, W, H);
+    const m = Math.min(W, H) * 0.08;
+    g.fillStyle = '#ffffff'; g.fillRect(m, m, W - m * 2, H - m * 2);
+  }
+  g.restore();
+}
+
+const ND = { preset: 'A4', unit: 'cm', dpi: 300, orient: 'portrait', tpl: 'blank' };
+
+function ndSize() {
+  let wmm, hmm;
+  if (ND.preset === 'A4') { wmm = 210; hmm = 297; }
+  else if (ND.preset === 'A5') { wmm = 148; hmm = 210; }
+  else {
+    const mul = ND.unit === 'cm' ? 10 : 1;
+    wmm = Math.max(5, (+$('#ndW').value || 21) * mul);
+    hmm = Math.max(5, (+$('#ndH').value || 29.7) * mul);
+  }
+  if (ND.orient === 'landscape' && hmm > wmm) { const t = wmm; wmm = hmm; hmm = t; }
+  if (ND.orient === 'portrait' && wmm > hmm) { const t = wmm; wmm = hmm; hmm = t; }
+  return { wmm, hmm };
+}
+function ndPx() {
+  const s = ndSize();
+  return { wmm: s.wmm, hmm: s.hmm, W: Math.round(s.wmm / MMIN * ND.dpi), H: Math.round(s.hmm / MMIN * ND.dpi) };
+}
+function ndSync() {
+  $$('#ndPreset button').forEach(b => b.classList.toggle('on', b.dataset.p === ND.preset));
+  $('#ndCustom').hidden = ND.preset !== 'custom';
+  $$('#ndUnit button').forEach(b => b.classList.toggle('on', b.dataset.u === ND.unit));
+  const p = ndPx();
+  const cmW = (p.wmm / 10).toFixed(p.wmm % 10 ? 1 : 0), cmH = (p.hmm / 10).toFixed(p.hmm % 10 ? 1 : 0);
+  $('#ndMeta').innerHTML = `المقاس: <b>${cmW}×${cmH} سم</b> (${Math.round(p.wmm)}×${Math.round(p.hmm)} مم)<br>دقة العمل: <b>${p.W}×${p.H} px</b> @ ${ND.dpi}dpi`;
+  $$('#ndTpl .tplcard').forEach(c => c.classList.toggle('on', c.dataset.t === ND.tpl));
+}
+function buildTemplateGrid() {
+  const box = $('#ndTpl');
+  if (!box || box.childElementCount) return;
+  TEMPLATES.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'tplcard'; b.dataset.t = t.id;
+    const c = mk(96, 128);
+    drawTemplate(cx(c), c.width, c.height, t.id);
+    b.appendChild(c);
+    const n = document.createElement('b'); n.textContent = t.name; b.appendChild(n);
+    b.onclick = () => { ND.tpl = t.id; ndSync(); };
+    box.appendChild(b);
+  });
+}
+function openNewDoc() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('ndSettings') || 'null');
+    if (saved) Object.assign(ND, saved);
+  } catch (e) { /* ignore */ }
+  buildTemplateGrid();
+  if (ND.unit === 'mm') {
+    const p = ndSize();
+    $('#ndW').value = Math.round(p.wmm); $('#ndH').value = Math.round(p.hmm);
+  } else if (ND.preset === 'custom') {
+    const p = ndSize();
+    $('#ndW').value = +(p.wmm / 10).toFixed(1); $('#ndH').value = +(p.hmm / 10).toFixed(1);
+  }
+  $('#ndDpi').value = String(ND.dpi);
+  $('#ndOrient').value = ND.orient;
+  ndSync();
+  $('#newDocModal').hidden = false;
+}
+function closeNewDoc() { $('#newDocModal').hidden = true; }
+
+function createPage(cfg) {
+  const W = Math.max(32, Math.round(cfg.wmm / MMIN * cfg.dpi));
+  const H = Math.max(32, Math.round(cfg.hmm / MMIN * cfg.dpi));
+  if (W * H > 60e6) { toast('المقاس كبير جدًا على المتصفح — قلّل الدقة أو المقاس', 'err'); return false; }
+  pushHistory();
+  DOC.w = W; DOC.h = H; DOC.bg = '#ffffff';
+  DOC.layers = []; DOC.active = null;
+  Object.assign(DOC.adjust, { bright: 100, contrast: 100, sat: 100, sharp: 0, warm: 0, black: 0, white: 255, gamma: 100, curve: 0, preset: 'none', pts: null });
+  if (cfg.tpl && cfg.tpl !== 'blank') {
+    const c = mk(W, H);
+    drawTemplate(cx(c), W, H, cfg.tpl);
+    const L = newImageLayer(c, (TEMPLATES.find(t => t.id === cfg.tpl) || {}).name || 'قالب');
+    DOC.layers.push(L); DOC.active = L.id;
+  }
+  // keep print/export on the same page size
+  $('#paperPreset').value = 'custom';
+  $('#customSizeRow').hidden = false;
+  if ($('#unitRow')) $('#unitRow').hidden = false;
+  $('#paperUnit').value = 'mm';
+  $('#paperW').value = Math.round(cfg.wmm);
+  $('#paperH').value = Math.round(cfg.hmm);
+  $('#paperDpi').value = String(cfg.dpi);
+  $('#paperOrient').value = cfg.wmm > cfg.hmm ? 'landscape' : 'portrait';
+  $('#paperMargin').value = '0';
+  $('#paperBleed').value = '0';
+  syncPaperLabels();
+  syncAdjustUI();
+  const cb = $('#curveBox'); if (cb && cb.__draw) cb.__draw();
+  $('#emptyState').style.display = 'none';
+  UNDO.length = 0; REDO.length = 0; updateHistBtns();
+  renderLayerList(); renderProps(); invalidate(); fitView(); scheduleSave();
+  updatePaperMeta(readPaper());
+  return true;
+}
+
+function initNewDoc() {
+  const modal = $('#newDocModal');
+  if (!modal) return;
+  $('#btnBlank').onclick = openNewDoc;
+  $('#ndClose').onclick = closeNewDoc;
+  $('#ndCancel').onclick = closeNewDoc;
+  modal.addEventListener('click', e => { if (e.target === modal) closeNewDoc(); });
+  $$('#ndPreset button').forEach(b => b.onclick = () => {
+    ND.preset = b.dataset.p;
+    if (ND.preset === 'A4') { $('#ndW').value = 21; $('#ndH').value = 29.7; ND.unit = 'cm'; }
+    if (ND.preset === 'A5') { $('#ndW').value = 14.8; $('#ndH').value = 21; ND.unit = 'cm'; }
+    ndSync();
+  });
+  $$('#ndUnit button').forEach(b => b.onclick = () => {
+    if (b.dataset.u === ND.unit) return;
+    const w = +$('#ndW').value || 0, h = +$('#ndH').value || 0;
+    if (b.dataset.u === 'mm') { $('#ndW').value = Math.round(w * 10 * 10) / 10; $('#ndH').value = Math.round(h * 10 * 10) / 10; }
+    else { $('#ndW').value = +(w / 10).toFixed(1); $('#ndH').value = +(h / 10).toFixed(1); }
+    ND.unit = b.dataset.u;
+    ndSync();
+  });
+  ['#ndW', '#ndH'].forEach(s => $(s).addEventListener('input', ndSync));
+  $('#ndDpi').addEventListener('change', () => { ND.dpi = +$('#ndDpi').value; ndSync(); });
+  $('#ndOrient').addEventListener('change', () => { ND.orient = $('#ndOrient').value; ndSync(); });
+  $('#ndCreate').onclick = () => {
+    const p = ndPx();
+    if (createPage({ wmm: p.wmm, hmm: p.hmm, dpi: ND.dpi, tpl: ND.tpl })) {
+      try { localStorage.setItem('ndSettings', JSON.stringify(ND)); } catch (e) {}
+      closeNewDoc();
+      toast('صفحة ' + (p.wmm / 10).toFixed(1) + '×' + (p.hmm / 10).toFixed(1) + ' سم جاهزة — ' + p.W + '×' + p.H + ' px', 'ok');
+    }
+  };
+}
+function syncPaperLabels() {
+  const unit = $('#paperUnit') ? $('#paperUnit').value : 'mm';
+  const lbl = unit === 'cm' ? 'سم' : 'مم';
+  if ($('#unitW')) $('#unitW').textContent = lbl;
+  if ($('#unitH')) $('#unitH').textContent = lbl;
+}
+
 /* ==== app.js ==== */
 'use strict';
 /* ============ wiring ============ */
@@ -2035,7 +2299,7 @@ function initUI() {
 
   const openPick = () => $('#fileInput').click();
   ['#btnOpen', '#btnOpen2', '#btnAddImage', '#menuOpen'].forEach(s => { const el = $(s); if (el) el.onclick = openPick; });
-  $('#btnBlank').onclick = () => { newBlankDoc(); toast('صفحة A4 جاهزة', 'ok'); };
+
   $('#fileInput').onchange = e => { if (e.target.files && e.target.files.length) importFiles(e.target.files); e.target.value = ''; };
   $('#projInput').onchange = e => { if (e.target.files[0]) openProjectFile(e.target.files[0]); e.target.value = ''; };
 
@@ -2054,7 +2318,7 @@ function initUI() {
   document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true; });
   $('#menuSave').onclick = () => { menu.hidden = true; saveProjectFile(); };
   $('#menuLoad').onclick = () => { menu.hidden = true; $('#projInput').click(); };
-  $('#menuNew').onclick = () => { menu.hidden = true; if (confirm('تبدأ مشروع جديد؟ الشغل الحالي هيتحفظ في المتصفح.')) { newBlankDoc(); } };
+  $('#menuNew').onclick = () => { menu.hidden = true; openNewDoc(); };
   $('#menuDownloadImg').onclick = () => { menu.hidden = true; exportPng(); };
 
   // layers
@@ -2088,14 +2352,27 @@ function initUI() {
   $('#lyFit').onclick = () => { const L = activeLayer(); if (L) { pushHistory(); fitLayerToDoc(L); invalidate(); renderProps(); } };
 
   // paper
-  ['#paperPreset', '#paperOrient', '#paperMargin', '#paperCopies', '#paperFit', '#paperDpi', '#paperBleed', '#paperMarks', '#paperMirror', '#paperTransparent', '#paperBg', '#paperW', '#paperH'].forEach(s => {
+  ['#paperPreset', '#paperOrient', '#paperMargin', '#paperCopies', '#paperFit', '#paperDpi', '#paperBleed', '#paperMarks', '#paperMirror', '#paperTransparent', '#paperBg', '#paperW', '#paperH', '#paperUnit'].forEach(s => {
     const el = $(s); if (el) el.addEventListener('input', onPaperChange);
   });
   $('#paperPreset').addEventListener('change', () => {
     const preset = $('#paperPreset').value;
     $('#customSizeRow').hidden = preset !== 'custom';
+    if ($('#unitRow')) $('#unitRow').hidden = preset !== 'custom';
     if (preset === 'mug') { $('#paperOrient').value = 'landscape'; }
+    if (preset === 'custom') {
+      const u = $('#paperUnit').value;
+      $('#paperW').value = u === 'cm' ? 21 : 210;
+      $('#paperH').value = u === 'cm' ? 29.7 : 297;
+    }
     onPaperChange();
+  });
+  $('#paperUnit').addEventListener('change', () => {
+    const u = $('#paperUnit').value;
+    const w = +$('#paperW').value || 0, h = +$('#paperH').value || 0;
+    if (u === 'cm') { $('#paperW').value = +(w / 10).toFixed(1); $('#paperH').value = +(h / 10).toFixed(1); }
+    else { $('#paperW').value = Math.round(w * 10); $('#paperH').value = Math.round(h * 10); }
+    syncPaperLabels(); onPaperChange();
   });
   $('#btnMug').onclick = () => {
     $('#paperPreset').value = 'mug'; $('#paperOrient').value = 'landscape';
@@ -2132,6 +2409,7 @@ function initUI() {
   }));
 }
 function onPaperChange() {
+  syncPaperLabels();
   updatePaperMeta(readPaper());
   if (UI.preview) togglePreview(true);
 }
@@ -2158,6 +2436,8 @@ function flattenAll() {
 /* ============ boot ============ */
 (async function boot() {
   initUI();
+  initNewDoc();
+  syncPaperLabels();
   try {
     const saved = await idbGet('doc');
     if (saved && saved.layers && saved.layers.length) {
